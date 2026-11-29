@@ -4016,7 +4016,7 @@ const STATES = [['01', 'Jammu & Kashmir'], ['02', 'Himachal Pradesh'], ['03', 'P
 const stateName = c => (STATES.find(s => s[0] === c) || [, ''])[1];
 const stateOptions = sel => '<option value="">Select state</option>' + STATES.map(([c, n]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c} · ${esc(n)}</option>`).join('');
 const GST_RATES = [0, 0.25, 3, 5, 12, 18, 28, 40];
-const UNITS = ['pcs', 'set', 'pair', 'box', 'kg', 'mtr', 'ltr', 'nos'];
+const UNITS = ['pcs', 'set', 'pair', 'box', 'kg', 'mtr', 'ft', 'ltr', 'nos'];
 
 // Rupees in words, Indian numbering (lakh, crore).
 function inWords(amount) {
@@ -4791,7 +4791,7 @@ function counterRefresh() {
       <td class="c-it" style="min-width:190px"><div class="it-name">${esc(l.name)}</div><div class="it-sub"><span class="mono">${esc(l.code || '')}</span>${l.mrp > l.rate ? `<span>MRP <s>${inr0(l.mrp)}</s></span>` : ''}<span>GST ${l.gst}%</span>${lossTag(l)}
         ${l.category === 'Electronics' || l.serial || l.warranty ? `<input type="text" data-f="serial" data-i="${i}" value="${esc(l.serial)}" placeholder="Serial / IMEI no." aria-label="Serial number">` : ''}
         ${l.warranty ? `<span class="pill gold">${l.warranty} mo warranty</span>` : ''}</div></td>
-      <td class="c-q" data-l="Qty"><span class="qty"><button data-act="c-qty" data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" data-f="qty" data-i="${i}" value="${l.qty}" min="1" aria-label="Quantity"><button data-act="c-qty" data-i="${i}" data-d="1" aria-label="More">+</button></span></td>
+      <td class="c-q" data-l="Qty"><span class="qty"><button data-act="c-qty" data-i="${i}" data-d="-1" aria-label="Less">−</button><input type="number" data-f="qty" data-i="${i}" value="${l.qty}" min="0" step="any" inputmode="decimal" aria-label="Quantity"><button data-act="c-qty" data-i="${i}" data-d="1" aria-label="More">+</button></span></td>
       <td class="num c-r" data-l="Rate"><input class="in-num" style="width:92px" type="number" data-f="rate" data-i="${i}" value="${l.rate}" aria-label="Rate"></td>
       <td class="num c-d" data-l="Disc ₹"><input class="in-num" style="width:80px" type="number" data-f="disc" data-i="${i}" value="${l.discAmt ? r2(l.discAmt) : ''}" placeholder="0" aria-label="Discount"></td>
       <td class="num c-a" data-l="Amount"><b>${num(l.net)}</b></td><td class="c-x"><button class="x" data-act="c-rm" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('') + '</tbody>';
@@ -4883,7 +4883,7 @@ function counterKey(e) {
   if (!typing && k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) $('#scan').focus(); // barcode scanners type like keyboards
 }
 Object.assign(ACT, {
-  'c-qty': b => { const l = BILL.lines[+b.dataset.i]; l.qty = Math.max(1, l.qty + +b.dataset.d); counterRefresh(); },
+  'c-qty': b => { const l = BILL.lines[+b.dataset.i]; l.qty = Math.round(Math.max(l.qty < 1 ? l.qty : 1, l.qty + +b.dataset.d) * 1000) / 1000; counterRefresh(); },
   'c-rm': b => { BILL.lines.splice(+b.dataset.i, 1); counterRefresh(); focusScan(); },
   'c-mode': b => { BILL.mode = b.dataset.mode; VIEWS.counter(); },
   'c-tender': b => { BILL.tendered = b.dataset.v; $('#tendered').value = b.dataset.v; counterChange(); },
@@ -5117,7 +5117,7 @@ function tradeLinesRender() {
       <td style="min-width:200px"><input type="text" data-f="name" data-i="${i}" value="${esc(l.name)}" aria-label="Item name" style="font-weight:600">
         <div class="it-sub">${l.code ? `<span class="mono">${esc(l.code)}</span>` : ''}${l.itemId && VT[v.type].stock ? `<span>Stock ${qtyFmt(stockOf(l.itemId, v.godown))}</span>` : ''}${['sale', 'quotation'].includes(v.type) ? lossTag(l) : ''}<input type="text" data-f="serial" data-i="${i}" value="${esc(l.serial || '')}" placeholder="Serial / IMEI / note" aria-label="Serial"></div></td>
       <td data-l="HSN"><input type="text" data-f="hsn" data-i="${i}" value="${esc(l.hsn || '')}" style="width:76px" aria-label="HSN"></td>
-      <td class="num" data-l="Qty"><input class="in-num in-qty" type="number" data-f="qty" data-i="${i}" value="${l.qty}" aria-label="Quantity"> <span class="muted small">${esc(l.unit || '')}</span></td>
+      <td class="num" data-l="Qty"><input class="in-num in-qty" type="number" data-f="qty" data-i="${i}" value="${l.qty}" step="any" inputmode="decimal" aria-label="Quantity"> <span class="muted small">${esc(l.unit || '')}</span></td>
       <td class="num" data-l="Rate"><input class="in-num" type="number" data-f="rate" data-i="${i}" value="${l.rate}" aria-label="Rate"></td>
       <td class="num" data-l="Disc %"><input class="in-num in-pct" type="number" data-f="disc" data-i="${i}" value="${l.disc || ''}" placeholder="0" aria-label="Discount percent"></td>
       <td class="num" data-l="GST %"><select data-f="gst" data-i="${i}" aria-label="GST rate">${GST_RATES.map(g => `<option ${+l.gst === g ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
@@ -6994,7 +6994,7 @@ window.onAppCrash = text => {
    Updates: every copy of the app checks one fixed address for a newer build.
    Online (PC / iPhone): reload picks it up. Android app: downloads it in the background.
    ========================================================= */
-const APP_BUILD = +'20' || 0, APP_VERSION = '2.23';
+const APP_BUILD = +'21' || 0, APP_VERSION = '2.24';
 const SITE_URL = 'https://patidar-app.github.io/Patidar-app/';
 const HOSTED = (location.protocol === 'https:' || location.hostname === 'localhost') && !IN_FRAME;
 const UPDATE_BASE = HOSTED ? new URL('./', location.href).href : SITE_URL;
@@ -8002,7 +8002,7 @@ function deadStock(days) {
 /* ---------------- 15. e-way bill and e-invoice (JSON for the GST portal) ---------------- */
 const pin6 = s => (String(s || '').match(/\b\d{6}\b/) || [''])[0];
 const dmy = d => { const [y, m, dd] = String(d).slice(0, 10).split('-'); return `${dd}/${m}/${y}`; };
-const UQC = { pcs: 'NOS', nos: 'NOS', set: 'SET', pair: 'PRS', kg: 'KGS', g: 'GMS', box: 'BOX', mtr: 'MTR', m: 'MTR', ltr: 'LTR', l: 'LTR', dozen: 'DOZ', roll: 'ROL', sqft: 'SQF' };
+const UQC = { pcs: 'NOS', nos: 'NOS', set: 'SET', pair: 'PRS', kg: 'KGS', g: 'GMS', box: 'BOX', mtr: 'MTR', m: 'MTR', ltr: 'LTR', l: 'LTR', dozen: 'DOZ', roll: 'ROL', sqft: 'SQF', ft: 'OTH', feet: 'OTH' };
 const uqc = u => UQC[String(u || 'pcs').toLowerCase()] || 'NOS';
 function gstChecks(v) {
   const f = firm(), p = v.partyId ? get('parties', v.partyId) : null; const miss = [];
@@ -8449,7 +8449,7 @@ ACT['hs-low'] = () => { IF.stock = 'low'; IF.q = ''; IF.cat = ''; IF.brand = '';
    that a phone or PC has the latest update. Shown in the side menu, on the sign-in screen and in Settings,
    plus a one-time note the first time a new update opens on this device.
    ========================================================= */
-const APP_BUILT = '22 Nov 2026, 3:07 PM';
+const APP_BUILT = '29 Nov 2026, 4:29 PM';
 const verText = () => `Version ${APP_VERSION} · updated ${APP_BUILT}`;
 (function () {
   const rail = $('#rail');
